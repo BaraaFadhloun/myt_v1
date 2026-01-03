@@ -1,0 +1,20 @@
+
+
+
+Lesson idea :
+    - Center(board): a fake video board (HTML/CSS, no real video).
+    - Audio plays.
+    - As audio plays, the board changes automatically (text, graphs, animations).
+    - When audio mentions something, that object highlights.
+
+    At key points, the audio auto-pauses and the student must:
+        - answer a question,
+        - play with a slider / interactive example,
+        - or do a mini-quiz.
+        
+    All synced using timestamps.
+
+
+Course generation :
+    -> output: scenes(first) then script
+    

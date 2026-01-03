@@ -1,0 +1,47 @@
+AUDIO_SCRIPT:
+Imagine watching a line of numbers.  
+At first they jump around.  
+Then, slowly, they begin to settle.  
+
+Think of walking from the back of a room toward a door.  
+Each time you move, you go half the remaining distance.  
+You never reach the door exactly.  
+But you get incredibly close.  
+
+This is the feeling behind convergence.  
+You keep moving, but toward one special place.  
+Monotony adds another idea.  
+Your moves always go in one direction.  
+Only forward.  
+Or only backward.  
+Never both.  
+
+[clarity:high] Convergence means the terms of a sequence get arbitrarily close to a single number, and monotony means the terms move in only one direction, never reversing.  
+
+See what happens when we follow a few simple sequences.  
+
+[slightly clearer tone]  
+First, look at the sequence 1, 1/2, 1/3, 1/4, 1/5, and so on.  
+Each new term is smaller than the one before.  
+So this sequence is monotone decreasing.  
+It always goes down.  
+But it never drops below zero.  
+As the terms get smaller and smaller, they move closer to 0.  
+They do not reach 0, but they can get as close as we like.  
+So this sequence converges to 0.  
+
+Now take the sequence 1, 1.5, 1.75, 1.875, and so on.  
+Each term is bigger than the one before.  
+So it is monotone increasing.  
+These numbers are all below 2, but they creep upward toward 2.  
+They never jump back down.  
+They never pass 2.  
+Over time, the distance to 2 shrinks and shrinks.  
+So this sequence converges to 2.  
+
+Now think about this…  
+Imagine any sequence that only goes up and is trapped under some ceiling.  
+Or only goes down and is kept above some floor.  
+Can you feel how it is pushed to settle near a single value?  
+
+A monotone sequence that is safely bounded is drawn toward one limit: that is the quiet power of convergence and monotony.

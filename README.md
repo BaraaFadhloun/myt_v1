@@ -54,3 +54,4 @@ export NEXT_PUBLIC_BACKEND_URL="http://localhost:8000"
 ## Deployment notes
 - Backend: any ASGI-compatible host; remember to set `OPENAI_API_KEY`.
 - Frontend: standard Next.js deployment (Vercel, Netlify, or custom); configure `NEXT_PUBLIC_BACKEND_URL` for the API endpoint.
+# myt_v1

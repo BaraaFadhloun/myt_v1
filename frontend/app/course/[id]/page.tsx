@@ -8,11 +8,13 @@ import MessageBar from "@/components/MessageBar";
 import MessageButton from "@/components/MessageButton";
 import "@/styles/MessageBar.css";
 import HighlightedCode from "@/components/HighlightedCode";
-import PurpleVideoPlayer, {
-  type VideoPlayerRef,
-} from "@/components/PurpleVideoPlayer";
+import AudioBoardPlayer, { type VideoPlayerRef } from "@/components/AudioBoardPlayer";
+import InfoPanel from "@/components/templates/InfoPanel";
+import MathVisualizer from "@/components/templates/MathVisualizer";
+import { useTheme } from "@/components/ThemeProvider";
 
 export default function CoursePage() {
+  const { theme } = useTheme();
   const [isMessageBarVisible, setIsMessageBarVisible] = useState(false);
   const [remainingMessages, setRemainingMessages] = useState(10);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
@@ -22,6 +24,8 @@ export default function CoursePage() {
   const [conversationHistory, setConversationHistory] = useState<
     Array<{ role: "user" | "assistant"; content: string }>
   >([]);
+  const [hideOverlays, setHideOverlays] = useState(false);
+  const [suppressTypingOverlay, setSuppressTypingOverlay] = useState(false);
   const [refocusCounter, setRefocusCounter] = useState(0);
   const [activeExample, setActiveExample] = useState<{
     language: string;
@@ -53,6 +57,7 @@ export default function CoursePage() {
   const upcomingExampleSegmentRef = useRef<string | null>(null);
   const upcomingExampleIndexRef = useRef<number | null>(null);
   const resumeSignalKeyRef = useRef(0);
+  const prevTypingRef = useRef(isTypingInProgress);
 
   const emitResumeSignal = useCallback(
     (skipToIndex?: number) => {
@@ -93,6 +98,7 @@ export default function CoursePage() {
     setIsThinking(false);
     setApiResponse("");
     setIsMessageBarVisible(true);
+    setSuppressTypingOverlay(false);
 
     emitResumeSignal(Number.MAX_SAFE_INTEGER);
   }, [
@@ -126,6 +132,7 @@ export default function CoursePage() {
     setConversationHistory(historySnapshot);
 
     try {
+      setSuppressTypingOverlay(false);
       /* const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -201,6 +208,7 @@ Do you have any specific questions about loops?`;
     setIsTypingInProgress(false);
     setIsMessageBarVisible(true);
     setRefocusCounter((prev) => prev + 1);
+    setSuppressTypingOverlay(false);
     if (!isExamplePinned) {
       setActiveExample(null);
     }
@@ -362,9 +370,15 @@ Do you have any specific questions about loops?`;
           if (isVideoPlaying) {
             videoPlayerRef.current.pause();
             setIsMessageBarVisible(true);
+            setHideOverlays(false);
+            setIsTypingInProgress(false);
+            setSuppressTypingOverlay(false);
           } else {
             videoPlayerRef.current.play();
             setIsMessageBarVisible(false);
+            setHideOverlays(true);
+            setIsTypingInProgress(false);
+            setSuppressTypingOverlay(true);
           }
         }
       }
@@ -544,6 +558,13 @@ Do you have any specific questions about loops?`;
     }
   }, [isManualHoldActive]);
 
+  useEffect(() => {
+    if (prevTypingRef.current && !isTypingInProgress) {
+      setIsMessageBarVisible(true);
+    }
+    prevTypingRef.current = isTypingInProgress;
+  }, [isTypingInProgress]);
+
   const charDelay = useMemo(() => {
     const safeSpeed = Math.max(typingSpeed, 0.1);
     return Math.max(10, 50 / safeSpeed);
@@ -551,6 +572,12 @@ Do you have any specific questions about loops?`;
 
   const typingPaused =
     (typingMode === "auto" ? isExampleHovered : false) || isExamplePinned;
+  const showTypingOverlay = !hideOverlays && !suppressTypingOverlay && !showContinuePrompt;
+  const showTemplateDebug = process.env.NODE_ENV !== "production";
+  const [templateMenuOpen, setTemplateMenuOpen] = useState(false);
+  const [activeTemplate, setActiveTemplate] = useState<
+    "infoPanel" | "mathVisualizer" | "none"
+  >("infoPanel");
 
   useEffect(() => {
     // Reset manual hold whenever a new response arrives
@@ -575,59 +602,85 @@ Do you have any specific questions about loops?`;
   return (
     <div className="min-h-screen flex flex-col items-center pt-7 px-0 sm:px-6 lg:px-8">
       <div className="relative flex items-center justify-center w-full h-[70px]">
-        <TypingMessage
-          inputString={apiResponse}
-          onComplete={handleTypingComplete}
-          onSegmentStart={handleSegmentStart}
-          onSegmentComplete={handleSegmentComplete}
-          getSegmentDelay={getSegmentDelay}
-          isPaused={typingPaused}
-          isPinned={isExamplePinned}
-          charDelay={charDelay}
-          resumeSignal={resumeSignal}
-          holdDisplay={manualHoldDisplay}
-        />
-        {showContinuePrompt && typingMode === "manual" && (
-          <div className="absolute inset-0 flex items-center justify-center animate-continue-fade-in">
-            <button
-              type="button"
-              className="rounded-full bg-purple-600/80 px-5 py-2 text-sm font-semibold text-white shadow-lg opacity-50 transition hover:bg-purple-600 focus:opacity-100 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-purple-300"
-              onClick={() => {
-                if (continuePromptTimerRef.current) {
-                  clearTimeout(continuePromptTimerRef.current);
-                  continuePromptTimerRef.current = null;
-                }
-                pendingExampleRef.current = null;
-                manualHoldActiveRef.current = false;
-                setIsManualHoldActive(false);
-                setShowContinuePrompt(false);
-                setManualHoldDisplay(undefined);
-                skipHoldKeyRef.current = lastManualHoldKeyRef.current;
-                const exampleIndex = upcomingExampleIndexRef.current;
-                upcomingExampleSegmentRef.current = null;
-                upcomingExampleIndexRef.current = null;
-                if (exampleIndex !== null && exampleIndex !== undefined) {
-                  emitResumeSignal(exampleIndex + 1);
-                } else {
-                  emitResumeSignal();
-                }
-              }}
-            >
-              Continue
-            </button>
-          </div>
+        {!hideOverlays && (
+          <>
+            {showTypingOverlay && (
+              <TypingMessage
+                inputString={apiResponse}
+                onComplete={handleTypingComplete}
+                onSegmentStart={handleSegmentStart}
+                onSegmentComplete={handleSegmentComplete}
+                getSegmentDelay={getSegmentDelay}
+                isPaused={typingPaused}
+                isPinned={isExamplePinned}
+                charDelay={charDelay}
+                resumeSignal={resumeSignal}
+                holdDisplay={manualHoldDisplay}
+              />
+            )}
+            {showContinuePrompt && typingMode === "manual" && (
+              <div className="absolute inset-0 flex items-center justify-center animate-continue-fade-in">
+                <button
+                  type="button"
+                  className="rounded-full bg-purple-600/80 px-5 py-2 text-sm font-semibold text-white shadow-lg opacity-50 transition hover:bg-purple-600 focus:opacity-100 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-purple-300"
+                  onClick={() => {
+                    setSuppressTypingOverlay(false);
+                    if (continuePromptTimerRef.current) {
+                      clearTimeout(continuePromptTimerRef.current);
+                      continuePromptTimerRef.current = null;
+                    }
+                    pendingExampleRef.current = null;
+                    manualHoldActiveRef.current = false;
+                    setIsManualHoldActive(false);
+                    setShowContinuePrompt(false);
+                    setManualHoldDisplay(undefined);
+                    skipHoldKeyRef.current = lastManualHoldKeyRef.current;
+                    const exampleIndex = upcomingExampleIndexRef.current;
+                    upcomingExampleSegmentRef.current = null;
+                    upcomingExampleIndexRef.current = null;
+                    if (exampleIndex !== null && exampleIndex !== undefined) {
+                      emitResumeSignal(exampleIndex + 1);
+                    } else {
+                      emitResumeSignal();
+                    }
+                  }}
+                >
+                  Continue
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
       <div className="flex flex-col justify-center items-center w-full">
         <div className="w-full max-w-[88.8889rem] aspect-video relative">
           <div className="absolute inset-0 rounded-lg overflow-hidden shadow-[0_0_15px_rgba(0,0,0)] dark:shadow-[0_0_20px_rgba(255,255,255,0.2)]">
-            <PurpleVideoPlayer
+            <AudioBoardPlayer
               ref={videoPlayerRef}
               onPlayStateChange={handlePlayStateChange}
-            />
+            >
+              {activeTemplate === "infoPanel" && (
+                <InfoPanel
+                  title="Introduction to Algebra"
+                  subtitle="Tap space to pause while we explore variables and equations."
+                  highlightPhrases={["variables", "equations"]}
+                />
+              )}
+              {activeTemplate === "mathVisualizer" && (
+                <div className="absolute inset-0 flex items-center justify-center px-4 py-6 pointer-events-none">
+                  <div className="pointer-events-auto w-full max-w-[82rem] flex justify-center">
+                    <MathVisualizer
+                      theme={theme === "light" ? "light" : "dark"}
+                      focusX={2}
+                      className="w-full max-w-5xl"
+                    />
+                  </div>
+                </div>
+              )}
+            </AudioBoardPlayer>
           </div>
-          {activeExample && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          {activeExample && !hideOverlays && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
               <div
                 className={`pointer-events-auto w-[min(90%,40rem)] max-h-[78%] overflow-hidden rounded-2xl border ${
                   isExampleHovered
@@ -720,6 +773,65 @@ Do you have any specific questions about loops?`;
       </div>
       <HistoryWindow history={conversationHistory} />
       {(isMobile || isTablet) && <MessageButton onClick={toggleMessageBar} />}
+      {showTemplateDebug && (
+        <div className="fixed bottom-5 right-5 z-50">
+          <div className="relative">
+            <button
+              type="button"
+              className="rounded-full border border-white/10 bg-slate-950/70 px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/80 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-md"
+              onClick={() => setTemplateMenuOpen((prev) => !prev)}
+            >
+              Templates
+            </button>
+            {templateMenuOpen && (
+              <div className="absolute bottom-full right-0 mb-2 w-56 overflow-hidden rounded-2xl border border-white/10 bg-slate-950/90 shadow-[0_18px_70px_rgba(0,0,0,0.6)] backdrop-blur-md">
+                <button
+                  type="button"
+                  className={`w-full px-4 py-3 text-left text-sm transition ${
+                    activeTemplate === "infoPanel"
+                      ? "bg-white/10 text-white"
+                      : "text-white/80 hover:bg-white/5 hover:text-white"
+                  }`}
+                  onClick={() => {
+                    setActiveTemplate("infoPanel");
+                    setTemplateMenuOpen(false);
+                  }}
+                >
+                  Template 1 — InfoPanel
+                </button>
+                <button
+                  type="button"
+                  className={`w-full px-4 py-3 text-left text-sm transition ${
+                    activeTemplate === "mathVisualizer"
+                      ? "bg-white/10 text-white"
+                      : "text-white/80 hover:bg-white/5 hover:text-white"
+                  }`}
+                  onClick={() => {
+                    setActiveTemplate("mathVisualizer");
+                    setTemplateMenuOpen(false);
+                  }}
+                >
+                  Template 2 — MathVisualizer
+                </button>
+                <button
+                  type="button"
+                  className={`w-full px-4 py-3 text-left text-sm transition ${
+                    activeTemplate === "none"
+                      ? "bg-white/10 text-white"
+                      : "text-white/80 hover:bg-white/5 hover:text-white"
+                  }`}
+                  onClick={() => {
+                    setActiveTemplate("none");
+                    setTemplateMenuOpen(false);
+                  }}
+                >
+                  Hide overlay
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

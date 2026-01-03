@@ -4,7 +4,8 @@
 }
 
 /* Main controls container - positioned at top with proper layout */
-.plyr--video .plyr__controls {
+.plyr--video .plyr__controls,
+.plyr--audio .plyr__controls {
   position: absolute !important;
   bottom: auto !important;
   top: 0 !important;
@@ -21,7 +22,8 @@
 }
 
 /* Progress container - inline with other controls */
-.plyr--full-ui.plyr--video .plyr__progress__container {
+.plyr--full-ui.plyr--video .plyr__progress__container,
+.plyr--full-ui.plyr--audio .plyr__progress__container {
   position: relative !important;
   flex: 1 !important;
   margin: 0 10px !important;
@@ -33,45 +35,55 @@
 }
 
 /* Ensure proper control order */
-.plyr--video .plyr__controls > [data-plyr="play"] {
+.plyr--video .plyr__controls > [data-plyr="play"],
+.plyr--audio .plyr__controls > [data-plyr="play"] {
   order: 1;
 }
 
-.plyr--video .plyr__controls > .plyr__progress__container {
+.plyr--video .plyr__controls > .plyr__progress__container,
+.plyr--audio .plyr__controls > .plyr__progress__container {
   order: 2;
 }
 
-.plyr--video .plyr__controls > .plyr__time:first-of-type {
+.plyr--video .plyr__controls > .plyr__time:first-of-type,
+.plyr--audio .plyr__controls > .plyr__time:first-of-type {
   order: 3;
 }
 
-.plyr--video .plyr__controls > .plyr__time:last-of-type {
+.plyr--video .plyr__controls > .plyr__time:last-of-type,
+.plyr--audio .plyr__controls > .plyr__time:last-of-type {
   order: 4;
 }
 
-.plyr--video .plyr__controls > [data-plyr="mute"] {
+.plyr--video .plyr__controls > [data-plyr="mute"],
+.plyr--audio .plyr__controls > [data-plyr="mute"] {
   order: 5;
 }
 
-.plyr--video .plyr__controls > .plyr__volume {
+.plyr--video .plyr__controls > .plyr__volume,
+.plyr--audio .plyr__controls > .plyr__volume {
   order: 6;
 }
 
-.plyr--video .plyr__controls > .plyr__menu {
+.plyr--video .plyr__controls > .plyr__menu,
+.plyr--audio .plyr__controls > .plyr__menu {
   order: 7;
 }
 
-.plyr--video .plyr__controls > [data-plyr="fullscreen"] {
+.plyr--video .plyr__controls > [data-plyr="fullscreen"],
+.plyr--audio .plyr__controls > [data-plyr="fullscreen"] {
   order: 8;
 }
 
 /* Remove default margins */
-.plyr--video .plyr__controls > * {
+.plyr--video .plyr__controls > *,
+.plyr--audio .plyr__controls > * {
   margin: 0 !important;
 }
 
 /* Progress bar styling */
-.plyr--full-ui.plyr--video .plyr__progress input[type="range"] {
+.plyr--full-ui.plyr--video .plyr__progress input[type="range"],
+.plyr--full-ui.plyr--audio .plyr__progress input[type="range"] {
   color: var(--plyr-color-main);
 }
 
@@ -96,13 +108,17 @@
   background: rgba(139, 92, 246, 0.8);
 }
 
-.plyr--video .plyr__control:hover {
+.plyr--video .plyr__control:hover,
+.plyr--audio .plyr__control:hover {
   background: #7c3aed;
 }
 
 .plyr--video .plyr__control.plyr__tab-focus,
+.plyr--audio .plyr__control.plyr__tab-focus,
 .plyr--video .plyr__control:hover,
-.plyr--video .plyr__control[aria-expanded="true"] {
+.plyr--audio .plyr__control:hover,
+.plyr--video .plyr__control[aria-expanded="true"],
+.plyr--audio .plyr__control[aria-expanded="true"] {
   background: #7c3aed;
 }
 
@@ -120,8 +136,9 @@
   font-size: 14px !important;
 }
 
-/* Ensure controls are always visible */
-.plyr--video.plyr--hide-controls .plyr__controls {
+/* Ensure controls are visible unless the container explicitly hides them */
+.plyr-container:not(.controls-hidden) .plyr--video.plyr--hide-controls .plyr__controls,
+.plyr-container:not(.controls-hidden) .plyr--audio.plyr--hide-controls .plyr__controls {
   opacity: 1 !important;
   pointer-events: auto !important;
   transform: none !important;
